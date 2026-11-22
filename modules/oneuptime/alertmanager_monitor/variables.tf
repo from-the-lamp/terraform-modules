@@ -22,3 +22,13 @@ variable "alert_severity_color" {
   type    = string
   default = "#f5a623"
 }
+
+variable "fallback_alert_severity_name" {
+  type    = string
+  default = "Unrecognized Severity"
+}
+
+variable "fallback_alert_severity_color" {
+  type    = string
+  default = "#9b9b9b"
+}

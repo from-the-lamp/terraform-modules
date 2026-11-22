@@ -20,6 +20,12 @@ resource "oneuptime_alert_severity" "warning" {
   description = "Prometheus Alertmanager alerts at warning severity - visible, not paged."
 }
 
+resource "oneuptime_alert_severity" "fallback" {
+  name        = var.fallback_alert_severity_name
+  color       = var.fallback_alert_severity_color
+  description = "Alertmanager batch with no recognized severity label - visible, not paged, not escalated to Critical."
+}
+
 locals {
   # Every criteria instance below is evaluated independently against each
   # incoming webhook - OneUptime does NOT stop at the first match. Confirmed
@@ -89,7 +95,9 @@ locals {
     "\"{{requestBody.commonLabels.severity}}\" === \"${s}\" && {{requestBody.alerts}}.length > 0 && {{requestBody.alerts}}.every(function(a){return a.status === \"resolved\";})"
   }
 
-  js_fallback = "\"{{requestBody.commonLabels.severity}}\" !== \"critical\" && \"{{requestBody.commonLabels.severity}}\" !== \"warning\" && {{requestBody.alerts}}.length > 0"
+  js_fallback_firing = "\"{{requestBody.commonLabels.severity}}\" !== \"critical\" && \"{{requestBody.commonLabels.severity}}\" !== \"warning\" && {{requestBody.alerts}}.some(function(a){return a.status === \"firing\";})"
+
+  js_fallback_resolved = "\"{{requestBody.commonLabels.severity}}\" !== \"critical\" && \"{{requestBody.commonLabels.severity}}\" !== \"warning\" && {{requestBody.alerts}}.length > 0 && {{requestBody.alerts}}.every(function(a){return a.status === \"resolved\";})"
 }
 
 resource "oneuptime_monitor" "this" {
@@ -207,29 +215,53 @@ resource "oneuptime_monitor" "this" {
       {
         # Catches anything that didn't match a known severity above (missing
         # or unexpected `severity` label) - TZ requirement: unknown alerts
-        # must land somewhere controlled, never be silently dropped. Treated
-        # as critical since "unknown severity" is itself worth a human look.
-        name        = "Fallback - unknown severity"
-        description = "Alertmanager batch with no recognized severity label"
+        # must land somewhere controlled, never be silently dropped. Created
+        # as an Alert, not an Incident.
+        name        = "Fallback - Firing"
+        description = "At least one alert with an unrecognized severity label in this batch is firing"
 
         filter_condition = "All"
-        create_incidents = true
+        create_alerts    = true
 
         filters = [
           {
             check_on    = "JavaScript Expression"
             filter_type = "Evaluates To True"
-            value       = local.js_fallback
+            value       = local.js_fallback_firing
           },
         ]
 
         incident_grouping = local.incident_grouping_json
 
-        incidents = [{
-          title                 = "Unrecognized-severity alert: ${local.incident_title}"
-          description           = local.description
-          incident_severity_id  = data.oneuptime_incident_severity.critical.id
-          auto_resolve_incident = true
+        alerts = [{
+          title              = "Unrecognized-severity alert: ${local.incident_title}"
+          description        = local.description
+          alert_severity_id  = oneuptime_alert_severity.fallback.id
+          auto_resolve_alert = true
+        }]
+      },
+      {
+        name        = "Fallback - Resolved"
+        description = "Every alert with an unrecognized severity label in this batch has resolved"
+
+        filter_condition = "All"
+        create_alerts    = true
+
+        filters = [
+          {
+            check_on    = "JavaScript Expression"
+            filter_type = "Evaluates To True"
+            value       = local.js_fallback_resolved
+          },
+        ]
+
+        incident_grouping = local.incident_grouping_json
+
+        alerts = [{
+          title              = "Unrecognized-severity alert: ${local.incident_title}"
+          description        = local.description
+          alert_severity_id  = oneuptime_alert_severity.fallback.id
+          auto_resolve_alert = true
         }]
       },
     ]
