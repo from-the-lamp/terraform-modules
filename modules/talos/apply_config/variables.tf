@@ -1,14 +1,3 @@
-variable "node" {
-  type        = string
-  description = "The IP address of the node to apply the machine configuration to."
-}
-
-variable "machine_configuration" {
-  type        = string
-  sensitive   = true
-  description = "The full rendered machine configuration YAML (from talos/machine_configuration), applied in place without replacing the node."
-}
-
 variable "client_configuration" {
   type = object({
     ca_certificate     = string
@@ -16,11 +5,14 @@ variable "client_configuration" {
     client_key         = string
   })
   sensitive   = true
-  description = "The client PKI material from the talos/secrets module."
+  description = "The client PKI material from the talos/secrets module, shared by every node."
 }
 
-variable "mode" {
-  type        = string
-  default     = "auto"
-  description = "talosctl apply-config --mode. \"staged\" writes the config but defers activation to the next reboot - use for changes (e.g. network identity) that would otherwise cut off the node before it can confirm reachability."
+variable "nodes" {
+  type = map(object({
+    ip                     = string
+    machine_configuration  = string
+    mode                   = optional(string, "auto")
+  }))
+  description = "One apply-config run per map entry, keyed by the same stable node name used in talos/machine_configuration. ip is the node's address, machine_configuration its full rendered YAML (from talos/machine_configuration's output map). mode is talosctl apply-config --mode - \"staged\" writes the config but defers activation to the next reboot, use for changes (e.g. network identity) that would otherwise cut the node off before it can confirm reachability."
 }

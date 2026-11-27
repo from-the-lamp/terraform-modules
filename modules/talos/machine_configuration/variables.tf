@@ -8,12 +8,6 @@ variable "cluster_endpoint" {
   description = "The Kubernetes API endpoint clients and nodes use, e.g. https://<load-balancer-ip>:6443."
 }
 
-variable "machine_type" {
-  type        = string
-  default     = "controlplane"
-  description = "The machine type: 'controlplane' or 'worker'."
-}
-
 variable "machine_secrets" {
   type = object({
     certs = object({
@@ -66,8 +60,10 @@ variable "kubernetes_version" {
   description = "The Kubernetes version to install."
 }
 
-variable "config_patches" {
-  type        = list(string)
-  default     = []
-  description = "A list of YAML machine config patches (e.g. from yamlencode())."
+variable "nodes" {
+  type = map(object({
+    machine_type   = optional(string, "controlplane")
+    config_patches = optional(list(string), [])
+  }))
+  description = "One machine configuration is rendered per map entry, keyed by a stable node name (e.g. hostname) - not a positional index, so adding/removing a node never reshuffles the others. cluster_name/cluster_endpoint/machine_secrets/talos_version/kubernetes_version are shared across every entry; machine_type and config_patches are per-node."
 }
