@@ -4,15 +4,24 @@ resource "terraform_data" "apply_config" {
   # A plain change to `input` only recomputes `output` in place and does not
   # replace the resource, so the create-time provisioner below would never
   # re-run on a second config change without this.
+  #
+  # machine_configuration is wrapped in sensitive() here, not on var.nodes
+  # itself - var.nodes can't be marked sensitive at the variable level
+  # because for_each (above) requires its keys to be known statically,
+  # which OpenTofu refuses for a wholly sensitive map. This still redacts
+  # the real cluster secrets baked into the rendered config from plan/apply
+  # output, same end result as the single-node version of this module got
+  # for free from its scalar `machine_configuration` variable being
+  # sensitive.
   triggers_replace = {
     node                  = each.value.ip
-    machine_configuration = each.value.machine_configuration
+    machine_configuration = sensitive(each.value.machine_configuration)
     mode                  = each.value.mode
   }
 
   input = {
     node                  = each.value.ip
-    machine_configuration = each.value.machine_configuration
+    machine_configuration = sensitive(each.value.machine_configuration)
     mode                  = each.value.mode
   }
 
