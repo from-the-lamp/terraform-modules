@@ -11,14 +11,15 @@ resource "gitlab_project_hook" "pipeline" {
   enable_ssl_verification = var.enable_ssl_verification
 
   # The provider defaults push_events to true - explicitly off, since this
-  # hook exists for pipeline_events only (ingest-gitlab's webhook handler
+  # hook exists for pipeline_events (and, where var.merge_requests_events
+  # opts in, merge request events) only - ingest-gitlab's webhook handler
   # ignores every other GitLab event type anyway, but there's no reason to
-  # make GitLab send them in the first place).
+  # make GitLab send them in the first place.
   push_events                  = false
   tag_push_events              = false
   issues_events                = false
   confidential_issues_events   = false
-  merge_requests_events        = false
+  merge_requests_events        = var.merge_requests_events
   note_events                  = false
   confidential_note_events     = false
   job_events                   = false

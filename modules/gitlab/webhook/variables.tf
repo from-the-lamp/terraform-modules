@@ -14,6 +14,12 @@ variable "pipeline_events" {
   description = "Whether to send pipeline events to url."
 }
 
+variable "merge_requests_events" {
+  type        = bool
+  default     = false
+  description = "Whether to send merge request events to url."
+}
+
 variable "enable_ssl_verification" {
   type        = bool
   default     = true
