@@ -21,6 +21,18 @@ variable "budget_duration" {
   description = "Budget reset window, e.g. \"30d\"."
 }
 
+variable "rpm_limit" {
+  type        = number
+  default     = null
+  description = "Requests-per-minute ceiling on this key, enforced by litellm's proxy middleware (HTTP 429 once exceeded). Not Enterprise-gated, unlike litellm_key's tags/model_max_budget fields."
+}
+
+variable "tpm_limit" {
+  type        = number
+  default     = null
+  description = "Tokens-per-minute ceiling on this key, enforced by litellm's proxy middleware (HTTP 429 once exceeded). A faster-tripping backstop than max_budget/budget_duration for a runaway caller."
+}
+
 variable "vault_mount" {
   type        = string
   default     = "platform"

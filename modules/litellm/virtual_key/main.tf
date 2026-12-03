@@ -12,6 +12,8 @@ resource "litellm_key" "this" {
   models          = var.models
   max_budget      = var.max_budget
   budget_duration = var.budget_duration
+  rpm_limit       = var.rpm_limit
+  tpm_limit       = var.tpm_limit
 }
 
 # Same one-level merge the vault/secrets_managed module does - read what's

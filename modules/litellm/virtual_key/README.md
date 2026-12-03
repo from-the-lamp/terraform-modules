@@ -14,3 +14,10 @@ path to already hold some data before the first apply, same precondition as `vau
 
 Caller must configure both the `litellm` provider (`api_base`, `api_key` - typically read from this
 same Vault secret's own `master_key` property) and the `vault` provider.
+
+`rpm_limit`/`tpm_limit` (0.2.0+) are optional, default `null` (no limit) for backward compatibility
+with every pre-0.2.0 caller. They are enforced by litellm's proxy middleware as a hard HTTP 429, not
+by the router's deployment-selection logic - a much faster-tripping backstop against a runaway
+caller than `max_budget`/`budget_duration` alone, which only resets on a day/month cadence. Neither
+field needs an Enterprise license (unlike this same provider resource's `tags`/`model_max_budget`
+fields, which this module does not expose).
