@@ -11,6 +11,23 @@ variable "incident_severity_name" {
   default = "Critical Incident"
 }
 
+variable "event_type" {
+  type        = string
+  default     = "Incident"
+  description = "OneUptime workspace-notification event type to filter on: \"Incident\" or \"Alert\"."
+
+  validation {
+    condition     = contains(["Incident", "Alert"], var.event_type)
+    error_message = "event_type must be \"Incident\" or \"Alert\"."
+  }
+}
+
+variable "alert_severity_name" {
+  type        = string
+  default     = null
+  description = "Alert severity name to filter on when event_type = \"Alert\" (e.g. \"Warning\"). Unused when event_type = \"Incident\"."
+}
+
 variable "slack_channel_name" {
   type        = string
   default     = ""

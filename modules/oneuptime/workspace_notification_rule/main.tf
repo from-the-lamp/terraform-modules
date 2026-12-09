@@ -1,5 +1,16 @@
 data "oneuptime_incident_severity" "critical" {
-  name = var.incident_severity_name
+  count = var.event_type == "Incident" ? 1 : 0
+  name  = var.incident_severity_name
+}
+
+data "oneuptime_alert_severity" "this" {
+  count = var.event_type == "Alert" ? 1 : 0
+  name  = var.alert_severity_name
+}
+
+locals {
+  severity_id = var.event_type == "Alert" ? data.oneuptime_alert_severity.this[0].id : data.oneuptime_incident_severity.critical[0].id
+  check_on    = var.event_type == "Alert" ? "Alert Severity" : "Incident Severity"
 }
 
 # notification_rule is a raw JSON escape hatch (the provider's own docs
@@ -34,16 +45,16 @@ resource "oneuptime_workspace_notification_rule" "this" {
   name        = var.name
   description = var.description
 
-  event_type     = "Incident"
+  event_type     = var.event_type
   workspace_type = "Slack"
 
   notification_rule = jsonencode({
     filterCondition = "All"
     filters = [
       {
-        checkOn       = "Incident Severity"
+        checkOn       = local.check_on
         conditionType = "Contains Any"
-        value         = [data.oneuptime_incident_severity.critical.id]
+        value         = [local.severity_id]
       },
     ]
 
