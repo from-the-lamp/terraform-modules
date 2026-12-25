@@ -2,16 +2,17 @@ resource "argocd_account_token" "this" {
   account = var.account
 }
 
-data "vault_kv_secret_v2" "existing" {
-  mount = var.vault_mount
-  name  = var.vault_secret_path
+removed {
+  from = vault_kv_secret_v2.this
+
+  lifecycle {
+    destroy = false
+  }
 }
 
-resource "vault_kv_secret_v2" "this" {
-  mount = var.vault_mount
-  name  = var.vault_secret_path
-  data_json = jsonencode(merge(
-    jsondecode(data.vault_kv_secret_v2.existing.data_json),
-    { (var.vault_property) = argocd_account_token.this.jwt }
-  ))
+locals {
+  payload_b64url = split(".", argocd_account_token.this.jwt)[1]
+  payload_b64    = replace(replace(local.payload_b64url, "-", "+"), "_", "/")
+  payload_padded = "${local.payload_b64}${substr("===", 0, (4 - length(local.payload_b64) % 4) % 4)}"
+  claims         = jsondecode(base64decode(local.payload_padded))
 }
