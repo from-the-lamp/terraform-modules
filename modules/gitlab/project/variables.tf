@@ -46,6 +46,12 @@ variable "ci_config_path" {
   description = "Custom CI config file path, if not the default .gitlab-ci.yml."
 }
 
+variable "only_allow_merge_if_pipeline_succeeds" {
+  type        = bool
+  default     = false
+  description = "Whether a merge request can be merged only when its latest pipeline succeeded."
+}
+
 variable "push_access_level" {
   type        = string
   default     = "maintainer"

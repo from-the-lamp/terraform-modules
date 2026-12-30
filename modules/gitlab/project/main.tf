@@ -12,6 +12,8 @@ resource "gitlab_project" "this" {
   merge_method     = var.merge_method
   ci_config_path   = var.ci_config_path
 
+  only_allow_merge_if_pipeline_succeeds = var.only_allow_merge_if_pipeline_succeeds
+
   container_expiration_policy {
     enabled           = var.container_expiration_policy_enabled
     cadence           = var.container_expiration_policy_cadence
